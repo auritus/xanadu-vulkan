@@ -1,0 +1,174 @@
+# Checks that the generated bindings are current, tests them on each OS, and packs Xanadu.Graphics.Vulkan.Bindings.
+#
+# Every push and pull request runs everything except publish and packs version 0.0.0.0. A tag v<package version>
+# (e.g. v1.4.369.1) packs that version, publishes it to nuget.org and creates a GitHub release.
+# docs/releasing.md describes the version scheme, the one-time setup on nuget.org and GitHub, and the release steps.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the running workflow.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # The checked-in generated code (bindings and layout tests) must match Vulkan-Headers and the generator.
+  generated:
+    name: Generated code is current
+    # Windows, where the checked-in code is generated.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      # The SDK from global.json, plus the .NET 10 runtime the generator runs on.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - run: dotnet run --project src/Xanadu.Graphics.Vulkan.Generator --configuration Release
+      - name: Compare with the repository
+        shell: bash
+        run: |
+          git add -A --intent-to-add
+          if ! git diff --exit-code --stat; then
+            echo '::error::Generated files are outdated. Run "dotnet run --project src/Xanadu.Graphics.Vulkan.Generator" and commit the result.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: clangsharp-log
+          path: artifacts/clangsharp.log
+          if-no-files-found: ignore
+
+  # Builds and tests on each OS, on .NET 10 and .NET 11. The tests that call a Vulkan driver are skipped
+  # where the runner has no Vulkan loader.
+  test:
+    name: Test ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    steps:
+      - uses: actions/checkout@v7
+      # The SDK from global.json, plus the .NET 10 runtime for the net10.0 tests, the generator and the sample.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - run: dotnet build Xanadu.slnx --configuration Release
+      - run: dotnet test --solution Xanadu.slnx --configuration Release --no-build
+
+  pack:
+    name: Pack
+    needs: [generated, test]
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # A release tag v<Vulkan-Headers version>.<revision> sets the package version; the first three parts must be the
+      # pinned headers. Other builds pack 0.0.0.0.
+      - name: Determine the package version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "version=0.0.0.0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=${GITHUB_REF_NAME#v}
+          core=externals/Vulkan-Headers/include/vulkan/vulkan_core.h
+          patch=$(sed -nE 's/^#define VK_HEADER_VERSION ([0-9]+)$/\1/p' "$core")
+          major_minor=$(sed -nE 's/^#define VK_HEADER_VERSION_COMPLETE VK_MAKE_API_VERSION\(0, ([0-9]+), ([0-9]+), VK_HEADER_VERSION\)$/\1.\2/p' "$core")
+          if [[ "${version%.*}" != "$major_minor.$patch" || ! "${version##*.}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Vulkan-Headers $major_minor.$patch (expected v$major_minor.$patch.<revision>)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: dotnet pack src/Xanadu.Graphics.Vulkan.Bindings --configuration Release --output artifacts/packages -p:Version=${{ steps.version.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nupkg
+          path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
+          if-no-files-found: error
+
+  # The packed package as an application uses it: lib/ per target framework, on each OS.
+  package-test:
+    name: Package test ${{ matrix.os }}
+    needs: pack
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    steps:
+      - uses: actions/checkout@v7
+      # The SDK from global.json, plus the .NET 10 runtime for the net10.0 build.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: nupkg
+          path: artifacts/packages
+      # tests/Xanadu.Graphics.Vulkan.PackageTest/nuget.config takes the bindings from artifacts/packages.
+      - name: Run on each target framework
+        shell: bash
+        run: |
+          set -e
+          project=tests/Xanadu.Graphics.Vulkan.PackageTest
+          version=${{ needs.pack.outputs.version }}
+          dotnet restore $project -p:BindingsVersion=$version
+          for framework in net10.0 net11.0; do
+            dotnet run --project $project --configuration Release --no-restore --framework $framework -p:BindingsVersion=$version
+          done
+
+  publish:
+    name: Publish
+    needs: [pack, package-test]
+    # Release tags only.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: write # GitHub release
+      id-token: write # NuGet Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nupkg
+          path: artifacts
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      # Exchanges the GitHub OIDC token for a short-lived nuget.org API key.
+      - uses: NuGet/login@v1
+        id: nuget
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      # Pushes the snupkg next to each nupkg, too.
+      - run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

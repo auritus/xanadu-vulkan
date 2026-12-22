@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Uses the packed package as an application would, once per target framework. Not part of Xanadu.slnx: it needs the
+    package, which CI packs first. docs/releasing.md shows how to run it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- A fresh package folder, so an older package with the same version in the global cache is never used. -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)obj/packages</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Xanadu.Graphics.Vulkan.Bindings" VersionOverride="$(BindingsVersion)" />
+  </ItemGroup>
+
+</Project>

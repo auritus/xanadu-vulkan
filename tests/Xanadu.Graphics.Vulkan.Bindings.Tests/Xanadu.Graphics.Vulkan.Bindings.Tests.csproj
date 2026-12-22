@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- Generated/ holds ClangSharp's layout tests (size per struct, from Clang); see Xanadu.Graphics.Vulkan.Generator. -->
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Xanadu.Graphics.Vulkan.Bindings\Xanadu.Graphics.Vulkan.Bindings.csproj" />
+  </ItemGroup>
+
+</Project>

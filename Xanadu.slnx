@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/.github/" />
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/ci.yml" />
+  </Folder>
+  <Folder Name="/.root/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="dotnet-tools.json" />
+    <File Path="LICENSE" />
+    <File Path="README.md" />
+    <File Path="vulkan.rsp" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Xanadu.Graphics.Vulkan.Bindings/Xanadu.Graphics.Vulkan.Bindings.csproj" />
+    <Project Path="src/Xanadu.Graphics.Vulkan.Generator/Xanadu.Graphics.Vulkan.Generator.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Xanadu.Graphics.Vulkan.Sample/Xanadu.Graphics.Vulkan.Sample.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Xanadu.Graphics.Vulkan.Bindings.Tests/Xanadu.Graphics.Vulkan.Bindings.Tests.csproj" />
+    <Project Path="tests/Xanadu.Graphics.Vulkan.Generator.Tests/Xanadu.Graphics.Vulkan.Generator.Tests.csproj" />
+  </Folder>
+</Solution>

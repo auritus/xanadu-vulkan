@@ -1,0 +1,6 @@
+# Text files are stored with LF and checked out with LF everywhere. The generator writes LF,
+# so a fresh generation compares equal to the committed files on every OS (see the CI check).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary

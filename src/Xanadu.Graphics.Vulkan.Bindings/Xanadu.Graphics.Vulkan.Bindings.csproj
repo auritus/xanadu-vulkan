@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Xanadu.Graphics.Vulkan</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!--
+      Set from outside, e.g. dotnet pack -p:Version=1.4.369.1; CI takes it from the release tag. Local builds without
+      a version get 0.0.0.0. See docs/releasing.md for the version scheme.
+    -->
+    <Version Condition="'$(Version)' == ''">0.0.0.0</Version>
+    <IsPackable>true</IsPackable>
+    <PackageId>Xanadu.Graphics.Vulkan.Bindings</PackageId>
+    <Description>Fast, complete C# bindings for Vulkan, generated from the official Vulkan-Headers: every command, struct, enum and constant, with idiomatic names, typed flags and function pointers loaded per instance and device. The package version is the Vulkan-Headers version plus a revision.</Description>
+    <PackageTags>vulkan;graphics;gpu;bindings;interop;3d</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/auritus/xanadu-vulkan</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/auritus/xanadu-vulkan.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>
