@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using Xanadu.Graphics.Vulkan;
 
 // Checks that the package works as a dependency: the lib/ assembly for this target framework loads,
-// and types, constants and helpers behave. The Vulkan loader is optional, CI runners have none.
+// and types, constants and helpers behave. The Vulkan loader is optional, not every machine has one.
 Check(new InstanceCreateInfo().SType == StructureType.InstanceCreateInfo, "the constructor sets SType");
 Check(Vk.ApiVersionMajor(Vk.HeaderVersionComplete) == 1, "the version helpers read the header version");
 Check((AccessFlags2.ShaderRead | AccessFlags2.ShaderWrite).HasFlag(AccessFlags2.ShaderRead), "flags combine");

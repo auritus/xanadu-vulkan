@@ -7,7 +7,7 @@
 namespace Xanadu.Graphics.Vulkan.Bindings.Tests;
 
 /// <summary>
-/// Calls into the installed Vulkan loader and driver; skipped on machines without Vulkan.
+/// Calls into the installed Vulkan loader and driver; skipped on machines without a Vulkan loader or driver.
 /// </summary>
 public unsafe class VulkanDriverTests
 {
@@ -17,7 +17,7 @@ public unsafe class VulkanDriverTests
         VkCommands vk = CreateOrSkip();
         var createInfo = new InstanceCreateInfo();
 
-        Assert.Equal(Result.Success, vk.CreateInstance(in createInfo, null, out Instance instance));
+        Instance instance = CreateInstanceOrSkip(vk, in createInfo);
         try
         {
             vk.LoadInstance(instance);
@@ -71,7 +71,7 @@ public unsafe class VulkanDriverTests
             PpEnabledExtensionNames = extensions.Pointer,
         };
 
-        Assert.Equal(Result.Success, vk.CreateInstance(in createInfo, null, out Instance instance));
+        Instance instance = CreateInstanceOrSkip(vk, in createInfo);
         vk.LoadInstance(instance);
         vk.DestroyInstance(instance, null);
     }
@@ -88,6 +88,20 @@ public unsafe class VulkanDriverTests
             Assert.Skip("No Vulkan loader installed.");
             throw;
         }
+    }
+
+    // A loader without a driver (ICD), as on CI runners without a GPU, fails vkCreateInstance with
+    // VK_ERROR_INCOMPATIBLE_DRIVER.
+    private static Instance CreateInstanceOrSkip(VkCommands vk, in InstanceCreateInfo createInfo)
+    {
+        Result result = vk.CreateInstance(in createInfo, null, out Instance instance);
+        if (result == Result.ErrorIncompatibleDriver)
+        {
+            Assert.Skip("No Vulkan driver installed.");
+        }
+
+        Assert.Equal(Result.Success, result);
+        return instance;
     }
     #endregion
 }

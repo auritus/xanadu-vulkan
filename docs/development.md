@@ -37,7 +37,8 @@ dotnet test --solution Xanadu.slnx
 dotnet run --project samples/Xanadu.Graphics.Vulkan.Sample
 ```
 
-The binding tests run on .NET 10 and .NET 11. Two of them call the installed Vulkan driver and are skipped
-on machines without a Vulkan loader. The sample needs a Vulkan loader.
+The binding tests run on .NET 10 and .NET 11. Three of them call the installed Vulkan loader and are skipped
+without one; two of these also create an instance and are skipped without a driver. CI installs the Mesa
+software driver on Linux, so they run there. The sample needs a Vulkan loader and driver.
 
 Line endings are LF in the repository and in every checkout (`.gitattributes`), as the generator writes them.

@@ -53,7 +53,7 @@ jobs:
           if-no-files-found: ignore
 
   # Builds and tests on each OS, on .NET 10 and .NET 11. The tests that call a Vulkan driver are skipped
-  # where the runner has no Vulkan loader.
+  # where the runner has no Vulkan loader or driver; Linux gets Mesa's software driver, so they run there.
   test:
     name: Test ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -68,6 +68,12 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: 10.0.x
+      # The runners have a Vulkan loader but no GPU driver; lavapipe (mesa-vulkan-drivers) runs Vulkan on the CPU.
+      - name: Install a software Vulkan driver
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends mesa-vulkan-drivers
       - run: dotnet build Xanadu.slnx --configuration Release
       - run: dotnet test --solution Xanadu.slnx --configuration Release --no-build
 
